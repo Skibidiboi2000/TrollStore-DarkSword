@@ -11,7 +11,7 @@ App Launch → Coordinator → ds_run()
                     │                     │
                Exploit (ds)       Post-exploit (ObjC)
                     │                     │
-               DarkSword KRW       Sandbox escape → P_PLATFORM
+               DarkSword KRW       Sandbox escape → platform binary
                     │                     │
                Kernel R/W           CDHash extraction → Trust Cache injection
                                          │
@@ -31,7 +31,7 @@ App Launch → Coordinator → ds_run()
 ### Post-Exploit
 
 - **Sandbox escape** (sbx.m): patch MACF extension tokens, rewrite to read-write
-- **P_PLATFORM**: set kernel flag on self proc
+- **Platform binary**: set the current process's code-signing and task flags
 - **CDHash extraction** (ChOma): parse MachO code signature, get best hash
 - **Trust cache injection**: write CDHash directly into AMFI trust cache via KRW
 - **IPA install**: atomic `rename()` of extracted .app into `/var/containers/Bundle/Application/`

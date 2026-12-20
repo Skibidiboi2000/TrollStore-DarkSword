@@ -19,7 +19,9 @@ static BOOL offsetsAreValid(void) {
     if (off_socket_so_usecount == 0) return NO;
     if (off_socket_so_proto == 0) return NO;
     if (off_protosw_pr_input == 0) return NO;
-    if (off_proc_p_flag == 0) return NO;
+    if (off_proc_p_proc_ro == 0) return NO;
+    if (off_proc_ro_p_csflags == 0) return NO;
+    if (off_proc_ro_t_flags_ro != 0 && tfro_platform_mask == 0) return NO;
     return YES;
 }
 
@@ -115,9 +117,10 @@ NSNotificationName const CoordinatorStateChangedNotification = @"CoordinatorStat
         });
         return;
     }
-    LOG_INFO("Kernel offsets validated — icmp6filt=0x%x so_usecount=0x%x so_proto=0x%x pr_input=0x%x p_flag=0x%x",
+    LOG_INFO("Kernel offsets validated — icmp6filt=0x%x so_usecount=0x%x so_proto=0x%x pr_input=0x%x proc_ro=0x%x csflags=0x%x t_flags_ro=0x%x",
              off_inpcb_inp_depend6_inp6_icmp6filt, off_socket_so_usecount,
-             off_socket_so_proto, off_protosw_pr_input, off_proc_p_flag);
+             off_socket_so_proto, off_protosw_pr_input, off_proc_p_proc_ro,
+             off_proc_ro_p_csflags, off_proc_ro_t_flags_ro);
 
 #ifndef __clang_analyzer__
     init_offsets();
@@ -173,16 +176,15 @@ NSNotificationName const CoordinatorStateChangedNotification = @"CoordinatorStat
         }
         LOG_INFO("Sandbox escaped");
 
-        // === Step 3: P_PLATFORM ===
-        LOG_DEBUG("Setting P_PLATFORM...");
-        NSError *ppError = nil;
-        if (![KernelPatcher setPlatformBinaryWithError:&ppError]) {
-            LOG_ERROR("P_PLATFORM failed: %s", ppError.localizedDescription.UTF8String);
+        LOG_DEBUG("Setting platform binary flags...");
+        NSError *platformError = nil;
+        if (![KernelPatcher setPlatformBinaryWithError:&platformError]) {
+            LOG_ERROR("Platform binary setup failed: %s", platformError.localizedDescription.UTF8String);
             [[NSFileManager defaultManager] removeItemAtURL:tmpDir error:nil];
-            [self failWithMessage:ppError.localizedDescription ?: @"P_PLATFORM thất bại"];
+            [self failWithMessage:platformError.localizedDescription ?: @"Platform binary setup failed"];
             return;
         }
-        LOG_INFO("P_PLATFORM set on self proc");
+        LOG_INFO("Platform binary set on self process");
 
         // === Step 4: Extract CDHash ===
         dispatch_async(dispatch_get_main_queue(), ^{ self.state = AppStateExtractingCDHash; });
